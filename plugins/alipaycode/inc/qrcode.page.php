@@ -143,8 +143,8 @@ if (!defined('IN_PLUGIN')) exit();
                 <span class="dec dec-right"></span>
                 <div class="ico-scan"></div>
                 <div class="tip-text">
-                    <p>请使用支付宝扫一扫</p>
-                    <p>扫描二维码完成支付</p>
+                    <p>请使用支付宝扫一扫完成支付</p>
+                    <p style="color:#e8501c;font-weight:bold;">付款时请勿填写或修改备注，否则无法自动到账</p>
                 </div>
             </div>
         </div>
@@ -196,13 +196,17 @@ if (!defined('IN_PLUGIN')) exit();
                                 shade: 0.1,
                                 time: 15000
                             });
-                            setTimeout(window.location.href = data.backurl, 1000);
+                            setTimeout(function() { window.location.href = data.backurl; }, 1000);
                         } else {
-                            setTimeout("loadmsg()", 2000);
+                            if (!window.qrIsExpired) {
+                                setTimeout(loadmsg, 2000);
+                            }
                         }
                     },
                     error: function() {
-                        setTimeout("loadmsg()", 2000);
+                        if (!window.qrIsExpired) {
+                            setTimeout(loadmsg, 2000);
+                        }
                     }
                 });
             }
@@ -223,7 +227,7 @@ if (!defined('IN_PLUGIN')) exit();
                                 shade: 0.1,
                                 time: 15000
                             });
-                            setTimeout(window.location.href = data.backurl, 1000);
+                            setTimeout(function() { window.location.href = data.backurl; }, 1000);
                         } else {
                             layer.msg('您还未完成付款，请继续付款', {
                                 shade: 0,
@@ -267,8 +271,8 @@ if (!defined('IN_PLUGIN')) exit();
                         $('.btn-open-app').attr('href', 'javascript:wx_open()');
                     } else {
                         $('.btn-open-app').attr('href', url_scheme)
-                        if (navigator.userAgent.indexOf('EdgA/') == -1) {
-                            setTimeout(window.location.href = url_scheme, 1000);
+                        if (navigator.userAgent.indexOf('EdgA/') == -1 && <?php echo $paytime > 0 ? 'true' : 'false'; ?>) {
+                            setTimeout(function() { window.location.href = url_scheme; }, 1000);
                         }
                     }
                 }
@@ -289,6 +293,7 @@ if (!defined('IN_PLUGIN')) exit();
                 var secondsElement = document.getElementById('seconds');
                 var qrExpiredOverlay = document.getElementById('qrExpiredOverlay');
                 if(duration <= 0){
+                    window.qrIsExpired = true;
                     qrExpiredOverlay.style.display = 'flex';
                     return;
                 }
@@ -308,6 +313,7 @@ if (!defined('IN_PLUGIN')) exit();
                     // 计时器递减
                     if (--timer < 0) {
                         // 时间到，清除定时器并显示过期蒙层
+                        window.qrIsExpired = true;
                         clearInterval(window.countdownInterval);
                         qrExpiredOverlay.style.display = 'flex';
                     }
