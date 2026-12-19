@@ -143,8 +143,8 @@ if (!defined('IN_PLUGIN')) exit();
                 <span class="dec dec-right"></span>
                 <div class="ico-scan"></div>
                 <div class="tip-text">
-                    <p>请使用支付宝扫一扫完成支付</p>
-                    <p style="color:#e8501c;font-weight:bold;">付款时请勿填写或修改备注，否则无法自动到账</p>
+                    <p>请使用支付宝扫一扫</p>
+                    <p>扫描二维码完成支付</p>
                 </div>
             </div>
         </div>

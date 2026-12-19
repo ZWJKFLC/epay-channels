@@ -1,0 +1,30 @@
+把下面命令里的 通道ID（示例为 1，请改成你第 3 步实际看到的通道 ID） 替换后，在宿主机一键执行：
+
+  # 先手动前台试跑 5 秒，确认没报错（看到“支付宝免签约码支付监控已启动”后按 Ctrl+C 退出）
+  docker exec -it -u www-data -w /opt/epay/plugins/alipaycode epay-php php server.php 1
+
+确认输出正常后，创建 systemd 常驻服务（把下面 ExecStart 最后的 1 换成你的实际通道 ID）：
+
+  cat >/etc/systemd/system/epay-alipaycode.service <<'EOF'
+  [Unit]
+  Description=Epay AlipayCode Bill Monitor
+  After=docker.service
+  Requires=docker.service
+
+  [Service]
+  Type=simple
+  Restart=always
+  RestartSec=5
+  ExecStart=/usr/bin/docker exec -i -u www-data -w /opt/epay/plugins/alipaycode epay-php php server.php 1
+
+  [Install]
+  WantedBy=multi-user.target
+  EOF
+
+  # 启动并设置开机自启
+  systemctl daemon-reload
+  systemctl enable --now epay-alipaycode
+
+  # 查看运行状态与实时日志
+  systemctl status epay-alipaycode
+  journalctl -u epay-alipaycode -f

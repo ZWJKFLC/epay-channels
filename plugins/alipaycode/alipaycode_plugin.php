@@ -39,8 +39,13 @@ class alipaycode_plugin
 				'type' => 'select',
 				'options' => [0 => '普通转账', 1 => '转账确认单'],
 			],
+			'appurl' => [
+				'name' => '接口返回模式(mapi)',
+				'type' => 'select',
+				'options' => [0 => '跳转本站收银台(防风控推荐)', 1 => '直接返回二维码链接'],
+			],
 		],
-		'note' => '<p>可不签约支付产品，支付宝开放平台应用需要已上线（并添加“账务流水查询”功能），不能开启余额宝自动转入。如果是第三方应用类型，还需要填写商户授权token。</p><p>需添加守护进程，运行目录：<u>[basedir]plugins/alipaycode/</u> 启动命令：<u>php server.php [channel]</u> </p>', //支付密钥填写说明
+		'note' => '<p>可不签约支付产品，支付宝开放平台应用需要已上线（并添加“账务流水查询”功能），不能开启余额宝自动转入。如果是第三方应用类型，还需要填写商户授权token。</p><p>若“普通转账”遇到支付宝风控弹窗中断，可将支付类型切换为“转账确认单”。</p><p>需添加守护进程，运行目录：<u>[basedir]plugins/alipaycode/</u> 启动命令：<u>php server.php [channel]</u> </p>', //支付密钥填写说明
 		'bindwxmp' => false, //是否支持绑定微信公众号
 		'bindwxa' => false, //是否支持绑定微信小程序
 	];
@@ -56,36 +61,22 @@ class alipaycode_plugin
 	}
 
 	static public function submit(){
-		if(checkalipay()){
-			return ['type'=>'jump','url'=>'/pay/pay/'.TRADE_NO.'/'];
-		}
 		return ['type'=>'jump','url'=>'/pay/qrcode/'.TRADE_NO.'/'];
 	}
 
 	static public function mapi(){
-		global $siteurl, $device, $mdevice, $method;
+		global $siteurl, $channel;
 
-		$code_url = self::buildPayUrl();
-		// 支付宝客户端内直接跳转账拉起页
-		if($mdevice == 'alipay' || checkalipay()){
-			return ['type'=>'jump','url'=>$code_url];
+		// 默认走收银台跳转（还原原生行为，避免外部直接打开 /pay/pay/ 链路触发支付宝风控）；仅在后台显式选 1 时直接返回 qrcode
+		if(!empty($channel['appurl']) && intval($channel['appurl']) === 1){
+			return ['type'=>'qrcode','page'=>'alipay_qrcode','url'=>self::buildPayUrl()];
 		}
-		// 显式请求 urlscheme 时返回支付宝唤醒链接
-		if($method == 'app' || $method == 'scheme'){
-			$scheme = 'alipays://platformapi/startapp?appId=20000067&url='.rawurlencode($code_url);
-			return ['type'=>'scheme','page'=>'alipay_qrcode','url'=>$scheme];
-		}
-		// 常规 API / mapi 统一下单直接返回二维码内容（下游可自行渲染收银台二维码，移动端也可直接转 scheme）
-		return ['type'=>'qrcode','page'=>'alipay_qrcode','url'=>$code_url];
+		return ['type'=>'jump','url'=>$siteurl.'pay/qrcode/'.TRADE_NO.'/'];
 	}
 
 	//扫码支付页面
 	static public function qrcode(){
 		global $siteurl, $cdnpublic, $order, $conf;
-
-		if(checkalipay()){
-			return ['type'=>'jump','url'=>'/pay/pay/'.TRADE_NO.'/'];
-		}
 
 		$code_url = self::buildPayUrl();
 		$paytime = strtotime($order['addtime']) + self::ORDER_TIMEOUT - time();
@@ -121,7 +112,7 @@ class alipaycode_plugin
 				'productCode' => 'TRANSFER_TO_ALIPAY_ACCOUNT',
 				'bizScene' => 'YUEBAO',
 				'transAmount' => $order['realmoney'],
-				'remark' => '请勿修改备注-'.$order['trade_no'],
+				'remark' => $order['trade_no'],
 				'businessParams' => [
 					'returnUrl' => 'alipays://platformapi/startapp?appId=2021001167654035&nbupdate=syncforce',
 				],
