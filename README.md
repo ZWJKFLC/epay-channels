@@ -56,5 +56,9 @@ Bepusdt 是适用于彩虹易支付系统的 USDT 收款插件，收到的货币
 **插件开源地址**：  
 🔗 [https://github.com/v03413/bepusdt](https://github.com/v03413/bepusdt)
 
+**第三方插件 · BSC USDT**
+
+[Stapleport Collect](https://github.com/ZWJKFLC/epay-stapleport) 由站长配置公开收款地址，使用独立订单地址验款。使用本仓库 docker-compose.php-only.yml 时，解压到宿主机项目根目录，确认容器内存在 `/opt/epay/plugins/stapleport/`。默认使用测试币，测试订单不记账、不发成功通知。正式使用前需配置插件监控任务并了解归集费用。
+
 ---
 
